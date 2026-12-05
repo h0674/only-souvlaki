@@ -51,6 +51,21 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     };
   });
 
+  // Occasional small, subtle 6-pointed crystalline snowflakes
+  const crystalFlakes = Array.from({ length: 11 }, (_, i) => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 4.5 + Math.random() * 3.0,
+    speedY: 0.018 + Math.random() * 0.014,
+    swayAmp: 0.01 + Math.random() * 0.012,
+    swayFreq: 0.45 + Math.random() * 0.4,
+    phase: Math.random() * Math.PI * 2,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.7,
+    alpha: 0.24 + Math.random() * 0.2,
+    warm: i % 4 === 0,
+  }));
+
   // Multi-magnitude starfield (~130 stars)
   const stars = Array.from({ length: 130 }, (_, i) => ({
     x: Math.random(),
@@ -115,6 +130,36 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     ctx.fillRect(0, 0, width, height);
   }
 
+  function drawCrystalFlake(px, py, r, rot, color) {
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.75;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    const branchAt = r * 0.62;
+    const branchLen = r * 0.3;
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(cos * r, sin * r);
+
+      const bx = cos * branchAt;
+      const by = sin * branchAt;
+      const a1 = a + 0.58;
+      const a2 = a - 0.58;
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(a1) * branchLen, by + Math.sin(a1) * branchLen);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(a2) * branchLen, by + Math.sin(a2) * branchLen);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function renderSnow(dt, alphaScale, playing) {
     if (alphaScale <= 0.01) return;
     const speedBoost = prefersReducedMotion ? 0 : (playing ? 1.15 + smoothedEnergy * 0.85 : 0.88);
@@ -141,6 +186,25 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
       ctx.beginPath();
       ctx.arc(px, py, f.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    for (const c of crystalFlakes) {
+      if (!prefersReducedMotion) {
+        c.y += c.speedY * dt * speedBoost;
+        c.x += (wind + Math.sin(t * c.swayFreq + c.phase) * c.swayAmp) * dt;
+        c.rot += c.rotSpeed * dt;
+        if (c.y > 1.04) {
+          c.y = -0.04;
+          c.x = Math.random();
+        }
+        if (c.x < -0.04) c.x = 1.04;
+        if (c.x > 1.04) c.x = -0.04;
+      }
+      const a = c.alpha * alphaScale;
+      const color = c.warm
+        ? `rgba(216, 184, 120, ${a.toFixed(3)})`
+        : `rgba(241, 236, 226, ${a.toFixed(3)})`;
+      drawCrystalFlake(c.x * width, c.y * height, c.r, c.rot, color);
     }
   }
 
