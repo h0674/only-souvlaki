@@ -63,22 +63,25 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     warm: i % 3 === 0,
   }));
 
-  let shootingStar = null;
-  let nextMeteorTimer = 2.4;
+  const MAX_METEORS = 3;
+  const shootingStars = [];
+  let nextMeteorTimer = 0.9;
 
   function spawnShootingStar() {
-    const startX = 0.12 + Math.random() * 0.65;
-    const startY = 0.05 + Math.random() * 0.34;
-    const angle = Math.PI * (0.16 + Math.random() * 0.14);
-    const speed = 0.55 + Math.random() * 0.25;
-    shootingStar = {
+    const startX = 0.06 + Math.random() * 0.72;
+    const startY = 0.04 + Math.random() * 0.4;
+    const angle = Math.PI * (0.13 + Math.random() * 0.15);
+    const speed = 0.48 + Math.random() * 0.34;
+    shootingStars.push({
       x: startX,
       y: startY,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed * (width / Math.max(1, height)),
+      tailSpan: 0.11 + Math.random() * 0.08,
+      brightness: 0.65 + Math.random() * 0.35,
       life: 0,
-      maxLife: 0.72 + Math.random() * 0.28,
-    };
+      maxLife: 0.65 + Math.random() * 0.4,
+    });
   }
 
   function resize() {
@@ -178,46 +181,48 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
       }
     }
 
-    // Periodic shooting stars
-    if (!prefersReducedMotion) {
-      if (!shootingStar) {
-        nextMeteorTimer -= dt * (playing ? 1.3 : 0.9);
-        if (nextMeteorTimer <= 0) {
-          spawnShootingStar();
-          nextMeteorTimer = 3.2 + Math.random() * 4.5;
-        }
-      } else {
-        shootingStar.life += dt;
-        shootingStar.x += shootingStar.vx * dt;
-        shootingStar.y += shootingStar.vy * dt;
+    // Tasteful pool of shooting stars (up to 3 concurrent)
+    if (!prefersReducedMotion && alphaScale > 0.05) {
+      nextMeteorTimer -= dt * (playing ? 1.25 : 0.95);
+      if (nextMeteorTimer <= 0 && shootingStars.length < MAX_METEORS) {
+        spawnShootingStar();
+        nextMeteorTimer = 1.1 + Math.random() * 1.9;
+      }
 
-        const progress = shootingStar.life / shootingStar.maxLife;
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const m = shootingStars[i];
+        m.life += dt;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+
+        const progress = m.life / m.maxLife;
         if (progress >= 1) {
-          shootingStar = null;
-        } else {
-          const headX = shootingStar.x * width;
-          const headY = shootingStar.y * height;
-          const tailX = headX - shootingStar.vx * width * 0.14;
-          const tailY = headY - shootingStar.vy * height * 0.14;
-          const fade = Math.sin(progress * Math.PI) * alphaScale;
-
-          const grad = ctx.createLinearGradient(tailX, tailY, headX, headY);
-          grad.addColorStop(0, "rgba(216, 184, 120, 0)");
-          grad.addColorStop(0.7, `rgba(216, 184, 120, ${(0.55 * fade).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(250, 247, 242, ${(0.95 * fade).toFixed(3)})`);
-
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(tailX, tailY);
-          ctx.lineTo(headX, headY);
-          ctx.stroke();
-
-          ctx.fillStyle = `rgba(250, 247, 242, ${fade.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(headX, headY, 1.8, 0, Math.PI * 2);
-          ctx.fill();
+          shootingStars.splice(i, 1);
+          continue;
         }
+
+        const headX = m.x * width;
+        const headY = m.y * height;
+        const tailX = headX - m.vx * width * m.tailSpan;
+        const tailY = headY - m.vy * height * m.tailSpan;
+        const fade = Math.sin(progress * Math.PI) * alphaScale * m.brightness;
+
+        const grad = ctx.createLinearGradient(tailX, tailY, headX, headY);
+        grad.addColorStop(0, "rgba(216, 184, 120, 0)");
+        grad.addColorStop(0.7, `rgba(216, 184, 120, ${(0.55 * fade).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(250, 247, 242, ${(0.95 * fade).toFixed(3)})`);
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.2 + m.brightness * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(headX, headY);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(250, 247, 242, ${fade.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(headX, headY, 1.3 + m.brightness * 0.6, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
