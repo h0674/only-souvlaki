@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0a09">
+  <title>slowdive • souvlaki (CRECD 139)</title>
+  <meta name="description" content="A dedicated Slowdive — Souvlaki (1993) album listening room featuring all 19 tracks across the original LP, Outside Your Room EP, and 5 EP remixes.">
+  <link rel="icon" href="./assets/cover.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <canvas id="haze-canvas" aria-hidden="true"></canvas>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <a href="#top" class="wordmark" aria-label="slowdive souvlaki">
+          <span class="wordmark-artist">slowdive</span>
+          <span class="wordmark-dot" aria-hidden="true">•</span>
+          <span class="wordmark-album">souvlaki</span>
+        </a>
+        <span class="catalog-pill">CRECD 139 · 1993</span>
+      </div>
+
+      <nav class="header-controls" aria-label="Album disc filter and fullscreen visuals">
+        <div class="disc-tabs" role="tablist" aria-label="Disc selection">
+          <button type="button" class="disc-tab" role="tab" data-filter="1" aria-selected="false">
+            Original LP <span class="tab-count">10</span>
+          </button>
+          <button type="button" class="disc-tab" role="tab" data-filter="2" aria-selected="false">
+            Deluxe &amp; 5 EP <span class="tab-count">9</span>
+          </button>
+          <button type="button" class="disc-tab is-active" role="tab" data-filter="all" aria-selected="true">
+            Complete <span class="tab-count">19</span>
+          </button>
+        </div>
+
+        <div class="utility-actions">
+          <button type="button" id="fullscreen-btn" class="util-btn" aria-expanded="false" title="Fullscreen cover visuals (F)">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span class="util-label">Fullscreen</span>
+          </button>
+          <button type="button" id="shortcuts-btn" class="util-btn util-btn-icon" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+            <span class="key-glyph">?</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top" class="sleeve-layout">
+      <section class="sleeve-stage" aria-label="Now playing sleeve and transport">
+        <div class="sleeve-card" id="sleeve-card">
+          <div class="cover-stage">
+            <div class="cover-glow" aria-hidden="true"></div>
+            <figure class="cover-frame" id="cover-frame">
+              <img id="cover-image" src="./assets/cover.jpg" alt="Slowdive — Souvlaki album sleeve artwork" width="300" height="300">
+              <div class="cover-sheen" aria-hidden="true"></div>
+            </figure>
+          </div>
+
+          <div class="now-meta" id="now-meta">
+            <div class="now-stamp-row">
+              <span id="now-stamp" class="now-stamp">DISC I · 01 / 10</span>
+              <span id="now-badge" class="now-badge" hidden></span>
+            </div>
+            <h1 id="now-title" class="now-title">Alison</h1>
+            <p id="now-note" class="now-note">Opener; shimmering chorus guitars and Rachel Goswell's backing harmonies.</p>
+            <p id="audio-status" class="audio-status" role="status" aria-live="polite" hidden></p>
+          </div>
+
+          <div class="scrubber-block" id="transport-anchor">
+            <div class="scrubber-wrap" id="scrubber-wrap">
+              <canvas id="horizon-canvas" aria-hidden="true"></canvas>
+              <div class="seek-tooltip" id="seek-tooltip" hidden>0:00</div>
+              <input
+                type="range"
+                id="seek-slider"
+                class="seek-slider"
+                min="0"
+                max="1000"
+                value="0"
+                step="1"
+                aria-label="Seek track position"
+              >
+            </div>
+            <div class="time-row">
+              <span id="time-elapsed" class="time-num">0:00</span>
+              <span id="time-duration" class="time-num">3:53</span>
+            </div>
+          </div>
+
+          <div class="transport-row">
+            <button type="button" id="shuffle-btn" class="ctrl-btn" aria-pressed="false" aria-label="Shuffle" title="Shuffle (S)">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+            </button>
+
+            <button type="button" id="prev-btn" class="ctrl-btn" aria-label="Previous track" title="Previous track (P)">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                <line x1="5" y1="19" x2="5" y2="5"></line>
+              </svg>
+            </button>
+
+            <button type="button" id="play-btn" class="play-btn" aria-label="Play" title="Play / Pause (Space)">
+              <svg class="play-ring" viewBox="0 0 60 60" aria-hidden="true">
+                <circle class="play-ring-bg" cx="30" cy="30" r="27"></circle>
+                <circle class="play-ring-fg" id="play-progress-ring" cx="30" cy="30" r="27"></circle>
+              </svg>
+              <span class="play-ripple" id="play-ripple" aria-hidden="true"></span>
+              <span class="pilot-lamp" aria-hidden="true"></span>
+              <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="7 4.5 19.5 12 7 19.5 7 4.5"></polygon>
+              </svg>
+              <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6.5" y="5" width="3.5" height="14" rx="1"></rect>
+                <rect x="14" y="5" width="3.5" height="14" rx="1"></rect>
+              </svg>
+            </button>
+
+            <button type="button" id="next-btn" class="ctrl-btn" aria-label="Next track" title="Next track (N)">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <line x1="19" y1="5" x2="19" y2="19"></line>
+              </svg>
+            </button>
+
+            <button type="button" id="repeat-btn" class="ctrl-btn" data-repeat="off" aria-label="Repeat: off" title="Repeat mode (R)">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              <span class="repeat-one-pip" aria-hidden="true">1</span>
+            </button>
+          </div>
+
+          <div class="volume-row">
+            <button type="button" id="mute-btn" class="ctrl-btn ctrl-btn-sm" aria-pressed="false" aria-label="Mute" title="Mute / Unmute (M)">
+              <svg class="icon icon-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg class="icon icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+            <div class="volume-track-wrap">
+              <div class="volume-track-bg" aria-hidden="true">
+                <div class="volume-fill" id="volume-fill"></div>
+              </div>
+              <input
+                type="range"
+                id="volume-slider"
+                class="volume-slider"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0.85"
+                aria-label="Volume"
+              >
+            </div>
+            <span id="volume-readout" class="volume-readout">85%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="tracklist-stage" aria-label="Album tracklist and liner credits">
+        <div class="tracklist-scroll">
+          <div id="tracklist-root" class="tracklist-root"></div>
+        </div>
+
+        <footer class="sleeve-colophon">
+          <div class="colophon-head">
+            <span class="colophon-title">Creation Records · CRECD 139</span>
+            <span class="colophon-sub">Protocol, Courtyard &amp; House in the Woods · 1993</span>
+          </div>
+          <ul class="credits-grid" id="credits-list"></ul>
+          <p class="colophon-hint">
+            <kbd>Space</kbd> play · <kbd>N</kbd>/<kbd>P</kbd> track · <kbd>F</kbd> fullscreen · <kbd>?</kbd> shortcuts
+          </p>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- Fullscreen Looping Cover Visuals Overlay -->
+  <section id="fullscreen-stage" class="fullscreen-stage" aria-label="Fullscreen album visuals" hidden>
+    <canvas id="fs-canvas" aria-hidden="true"></canvas>
+    <div class="fs-hud" id="fs-hud">
+      <div class="fs-top">
+        <div class="fs-brand">
+          <span class="wordmark-artist">slowdive</span>
+          <span class="wordmark-dot" aria-hidden="true">•</span>
+          <span class="wordmark-album">souvlaki</span>
+        </div>
+
+        <div class="fs-top-actions">
+          <div class="fs-mode-pills" role="group" aria-label="Visual loop style">
+            <button type="button" class="fs-mode-btn is-active" data-visual="drift">Tape Drift</button>
+            <button type="button" class="fs-mode-btn" data-visual="prism">Prism Echo</button>
+            <button type="button" class="fs-mode-btn" data-visual="strip">Film Strip</button>
+          </div>
+          <button type="button" id="fs-exit-btn" class="util-btn" aria-label="Exit fullscreen" title="Exit fullscreen (Esc or F)">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="4 14 10 14 10 20"></polyline>
+              <polyline points="20 10 14 10 14 4"></polyline>
+              <line x1="14" y1="10" x2="21" y2="3"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span class="util-label">Exit</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="fs-bottom">
+        <div class="fs-track-meta">
+          <span id="fs-stamp" class="fs-stamp">DISC I · 01 / 10</span>
+          <h2 id="fs-title" class="fs-title">Alison</h2>
+          <p id="fs-note" class="fs-note">Opener; shimmering chorus guitars and Rachel Goswell's backing harmonies.</p>
+        </div>
+
+        <div class="fs-controls-bar">
+          <div class="fs-transport">
+            <button type="button" id="fs-prev-btn" class="ctrl-btn" aria-label="Previous track">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                <line x1="5" y1="19" x2="5" y2="5"></line>
+              </svg>
+            </button>
+            <button type="button" id="fs-play-btn" class="play-btn fs-play-btn" aria-label="Play">
+              <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="7 4.5 19.5 12 7 19.5 7 4.5"></polygon>
+              </svg>
+              <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6.5" y="5" width="3.5" height="14" rx="1"></rect>
+                <rect x="14" y="5" width="3.5" height="14" rx="1"></rect>
+              </svg>
+            </button>
+            <button type="button" id="fs-next-btn" class="ctrl-btn" aria-label="Next track">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <line x1="19" y1="5" x2="19" y2="19"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="fs-scrubber">
+            <span id="fs-elapsed" class="time-num">0:00</span>
+            <div class="fs-track-wrap">
+              <div class="fs-track-bg" aria-hidden="true">
+                <div class="fs-track-fill" id="fs-track-fill"></div>
+              </div>
+              <input type="range" id="fs-seek-slider" class="fs-seek-slider" min="0" max="1000" value="0" step="1" aria-label="Fullscreen seek track position">
+            </div>
+            <span id="fs-duration" class="time-num">3:53</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile Docked Mini-Player -->
+  <div class="mini-player" id="mini-player" hidden>
+    <img src="./assets/cover.jpg" alt="" class="mini-cover" width="40" height="40">
+    <div class="mini-meta">
+      <div id="mini-title" class="mini-title">Alison</div>
+      <div id="mini-time" class="mini-time">0:00 / 3:53</div>
+    </div>
+    <div class="mini-actions">
+      <button type="button" id="mini-play-btn" class="mini-btn mini-btn-play" aria-label="Play">
+        <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="7 4.5 19.5 12 7 19.5 7 4.5"></polygon>
+        </svg>
+        <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6.5" y="5" width="3.5" height="14" rx="1"></rect>
+          <rect x="14" y="5" width="3.5" height="14" rx="1"></rect>
+        </svg>
+      </button>
+      <button type="button" id="mini-next-btn" class="mini-btn" aria-label="Next track">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="5 4 15 12 5 20 5 4"></polygon>
+          <line x1="19" y1="5" x2="19" y2="19"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Shortcuts Dialog -->
+  <dialog id="shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h2 id="shortcuts-title" class="dialog-title">Listening Room Controls</h2>
+        <button type="button" id="shortcuts-close" class="dialog-close" aria-label="Close shortcuts">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <dl class="shortcut-list">
+        <div class="shortcut-item"><dt><kbd>Space</kbd></dt><dd>Play or pause current track</dd></div>
+        <div class="shortcut-item"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Seek backward or forward 5 seconds</dd></div>
+        <div class="shortcut-item"><dt><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt><dd>Seek backward or forward 15 seconds</dd></div>
+        <div class="shortcut-item"><dt><kbd>N</kbd> / <kbd>P</kbd></dt><dd>Next or previous track</dd></div>
+        <div class="shortcut-item"><dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Adjust output volume</dd></div>
+        <div class="shortcut-item"><dt><kbd>M</kbd></dt><dd>Mute or unmute</dd></div>
+        <div class="shortcut-item"><dt><kbd>S</kbd></dt><dd>Toggle shuffle order</dd></div>
+        <div class="shortcut-item"><dt><kbd>R</kbd></dt><dd>Cycle repeat (off / all / one)</dd></div>
+        <div class="shortcut-item"><dt><kbd>F</kbd></dt><dd>Toggle fullscreen cover visuals</dd></div>
+        <div class="shortcut-item"><dt><kbd>V</kbd></dt><dd>Cycle visual loop style in fullscreen</dd></div>
+        <div class="shortcut-item"><dt><kbd>?</kbd> / <kbd>Esc</kbd></dt><dd>Open or exit overlays</dd></div>
+      </dl>
+    </div>
+  </dialog>
+
+  <audio id="audio-player" preload="metadata"></audio>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

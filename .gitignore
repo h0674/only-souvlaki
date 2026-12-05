@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/
+*.log
+.impeccable/
+assets/audio/*.mp3
+*.mp3
+*.wav
+*.flac
+*.m4a
