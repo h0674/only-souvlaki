@@ -88,6 +88,10 @@ input:focus-visible {
   pointer-events: none;
 }
 
+#haze-canvas[hidden] {
+  display: none;
+}
+
 .film-grain {
   position: fixed;
   inset: 0;
@@ -699,25 +703,7 @@ body.is-playing .play-btn {
   color: var(--accent-sun);
 }
 
-.pilot-lamp {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  width: 4.5px;
-  height: 4.5px;
-  border-radius: 50%;
-  background: var(--ink-muted);
-  opacity: 0.45;
-  transition: background-color 220ms var(--ease-crisp), opacity 220ms var(--ease-crisp), box-shadow 220ms var(--ease-crisp);
-}
-
-body.is-playing .pilot-lamp {
-  background: var(--accent-sun);
-  opacity: 1;
-  box-shadow: 0 0 8px rgba(216, 184, 120, 0.9);
-}
-
-/* Volume Row */
+/* Volume Row + Animated Volume Controls + Fullscreen Trigger */
 .volume-row {
   display: flex;
   align-items: center;
@@ -727,26 +713,59 @@ body.is-playing .pilot-lamp {
 }
 
 .ctrl-btn-sm {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
 }
 
-.ctrl-btn-sm .icon-muted {
-  display: none;
+.vol-btn.is-bouncing .vol-svg {
+  animation: volSpringPop 320ms var(--ease-crisp);
 }
 
-.ctrl-btn-sm[aria-pressed="true"] .icon-vol {
-  display: none;
+@keyframes volSpringPop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
-.ctrl-btn-sm[aria-pressed="true"] .icon-muted {
-  display: block;
+.vol-wave {
+  transition: opacity 200ms var(--ease-crisp), transform 220ms var(--ease-crisp);
+  transform-origin: 11px 12px;
+}
+
+.vol-btn[data-vol-level="low"] .vol-wave-2 {
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+.vol-btn[data-vol-level="muted"] .vol-wave-1,
+.vol-btn[data-vol-level="muted"] .vol-wave-2 {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.vol-slash {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  opacity: 0;
+  transition: stroke-dashoffset 220ms var(--ease-crisp), opacity 160ms var(--ease-crisp);
+}
+
+.vol-btn[data-vol-level="muted"] .vol-slash {
+  stroke-dashoffset: 0;
+  opacity: 1;
 }
 
 .volume-track-wrap {
   position: relative;
   flex: 1;
-  height: 22px;
+  height: 24px;
   display: flex;
   align-items: center;
 }
@@ -758,6 +777,13 @@ body.is-playing .pilot-lamp {
   border-radius: 999px;
   overflow: hidden;
   pointer-events: none;
+  transition: height 180ms var(--ease-crisp);
+}
+
+.volume-track-wrap:hover .volume-track-bg,
+.volume-track-wrap:focus-within .volume-track-bg,
+.volume-track-wrap:active .volume-track-bg {
+  height: 4px;
 }
 
 .volume-fill {
@@ -765,6 +791,30 @@ body.is-playing .pilot-lamp {
   width: 85%;
   background: var(--accent-sun);
   border-radius: 999px;
+  transition: width 80ms linear;
+}
+
+.volume-thumb {
+  position: absolute;
+  left: 85%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #faf7f2;
+  border: 1.5px solid var(--accent-sun);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%) scale(0.82);
+  opacity: 0.78;
+  pointer-events: none;
+  transition: transform 180ms var(--ease-crisp), opacity 180ms var(--ease-crisp), left 80ms linear;
+}
+
+.volume-track-wrap:hover .volume-thumb,
+.volume-track-wrap:focus-within .volume-thumb,
+.volume-track-wrap:active .volume-thumb {
+  transform: translate(-50%, -50%) scale(1.22);
+  opacity: 1;
 }
 
 .volume-slider {
@@ -775,6 +825,7 @@ body.is-playing .pilot-lamp {
   margin: 0;
   opacity: 0;
   cursor: pointer;
+  z-index: 2;
 }
 
 .volume-track-wrap:focus-within .volume-track-bg {
@@ -785,9 +836,33 @@ body.is-playing .pilot-lamp {
 .volume-readout {
   font-size: 0.72rem;
   color: var(--ink-muted);
-  min-width: 38px;
+  min-width: 36px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  transition: color 180ms var(--ease-crisp), transform 180ms var(--ease-crisp);
+}
+
+.volume-readout.is-popping {
+  color: var(--accent-sun);
+  transform: scale(1.08);
+}
+
+.volume-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--hairline);
+  flex-shrink: 0;
+}
+
+.fs-trigger-btn {
+  border: 1px solid var(--hairline);
+  background: rgba(241, 236, 226, 0.04);
+}
+
+.fs-trigger-btn:hover {
+  border-color: rgba(216, 184, 120, 0.45);
+  color: var(--accent-sun);
+  background: var(--accent-sun-soft);
 }
 
 /* Right Stage: Tracklist + Synced Lyrics Switcher */
@@ -851,6 +926,21 @@ body.is-playing .pilot-lamp {
 .tracklist-scroll[hidden],
 .lyrics-scroll[hidden] {
   display: none;
+}
+
+.lyrics-scroll.is-popping {
+  animation: lyricsPanelPop 300ms var(--ease-crisp) both;
+}
+
+@keyframes lyricsPanelPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .disc-group {
@@ -1269,6 +1359,11 @@ body.is-playing .track-row.is-current .eq-bars {
   color: var(--ink-muted);
 }
 
+.atmosphere-label {
+  color: var(--accent-sun);
+  font-weight: 400;
+}
+
 .credits-grid {
   list-style: none;
   margin: 0 0 8px;
@@ -1326,7 +1421,6 @@ kbd {
   display: block;
 }
 
-/* Floating synced lyrics in fullscreen (stays visible even when HUD auto-hides) */
 .fs-lyrics-stage {
   position: absolute;
   left: 50%;
