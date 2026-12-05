@@ -65,9 +65,9 @@ export function createVisualEngine(canvas, coverImg, getAudioMetrics) {
     const outer = Math.hypot(width, height) * 0.56;
     const inner = Math.min(width, height) * 0.22;
     const grad = ctx.createRadialGradient(width / 2, height / 2, inner, width / 2, height / 2, outer);
-    grad.addColorStop(0, "rgba(11, 10, 9, 0)");
-    grad.addColorStop(0.68, `rgba(11, 10, 9, ${(strength * 0.55).toFixed(3)})`);
-    grad.addColorStop(1, `rgba(7, 6, 5, ${strength.toFixed(3)})`);
+    grad.addColorStop(0, "rgba(16, 17, 19, 0)");
+    grad.addColorStop(0.68, `rgba(16, 17, 19, ${(strength * 0.55).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(12, 13, 15, ${strength.toFixed(3)})`);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
   }
@@ -289,7 +289,7 @@ export function createVisualEngine(canvas, coverImg, getAudioMetrics) {
     const speedFactor = prefersReducedMotion ? 0.15 : metrics.playing ? 1 + smoothEnergy * 0.55 : 0.65;
     phase += dt * speedFactor;
 
-    ctx.fillStyle = "#0b0a09";
+    ctx.fillStyle = "#101113";
     ctx.fillRect(0, 0, width, height);
 
     if (mode === "prism") {

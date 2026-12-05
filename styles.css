@@ -1,13 +1,13 @@
 :root {
-  --bg-void: #0b0a09;
-  --bg-panel: rgba(18, 16, 14, 0.8);
-  --bg-panel-hover: rgba(29, 25, 21, 0.84);
-  --hairline: rgba(241, 236, 226, 0.11);
-  --hairline-strong: rgba(241, 236, 226, 0.24);
+  --bg-void: #101113;
+  --bg-panel: rgba(20, 21, 24, 0.8);
+  --bg-panel-hover: rgba(30, 31, 36, 0.86);
+  --hairline: rgba(235, 233, 228, 0.1);
+  --hairline-strong: rgba(235, 233, 228, 0.21);
 
   --ink-primary: #f1ece2;
-  --ink-secondary: #b5ab9a;
-  --ink-muted: #7d7466;
+  --ink-secondary: #b7b3ab;
+  --ink-muted: #7f7c76;
 
   --accent-sun: #d8b878;
   --accent-sun-soft: rgba(216, 184, 120, 0.15);
@@ -176,7 +176,7 @@ input:focus-visible {
   display: inline-flex;
   align-items: center;
   padding: 3px;
-  background: rgba(18, 16, 14, 0.78);
+  background: rgba(19, 20, 23, 0.8);
   border: 1px solid var(--hairline);
   border-radius: 999px;
 }
@@ -231,7 +231,7 @@ input:focus-visible {
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--hairline);
-  background: rgba(18, 16, 14, 0.78);
+  background: rgba(19, 20, 23, 0.8);
   color: var(--ink-secondary);
   font-size: 0.78rem;
   letter-spacing: 0.03em;
@@ -311,9 +311,9 @@ input:focus-visible {
   position: absolute;
   inset: 14px 28px -10px;
   border-radius: 14px;
-  background: radial-gradient(circle at 42% 38%, rgba(216, 184, 120, 0.28), rgba(158, 75, 54, 0.18) 56%, transparent 78%);
+  background: radial-gradient(circle at 42% 38%, rgba(220, 216, 206, 0.16), rgba(140, 144, 154, 0.12) 56%, transparent 78%);
   filter: blur(26px);
-  opacity: 0.42;
+  opacity: 0.36;
   transform: scale(0.96);
   transition: opacity 420ms var(--ease-crisp), transform 420ms var(--ease-crisp);
   pointer-events: none;
@@ -500,7 +500,7 @@ body.is-playing .cover-frame img {
   transform: translateX(-50%);
   padding: 2px 7px;
   border-radius: 5px;
-  background: rgba(18, 16, 14, 0.94);
+  background: rgba(19, 20, 23, 0.94);
   border: 1px solid var(--hairline-strong);
   font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
@@ -884,7 +884,7 @@ body.is-playing .play-btn {
 .view-switcher {
   display: inline-flex;
   padding: 3px;
-  background: rgba(11, 10, 9, 0.56);
+  background: rgba(14, 15, 17, 0.68);
   border: 1px solid var(--hairline);
   border-radius: 999px;
 }
@@ -1400,7 +1400,7 @@ kbd {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: #0b0a09;
+  background: #101113;
   opacity: 0;
   transition: opacity 280ms var(--ease-crisp);
 }
@@ -1484,10 +1484,10 @@ kbd {
   padding: clamp(18px, 3vw, 34px);
   background: linear-gradient(
     to bottom,
-    rgba(11, 10, 9, 0.56) 0%,
+    rgba(16, 17, 19, 0.56) 0%,
     transparent 24%,
     transparent 62%,
-    rgba(11, 10, 9, 0.78) 100%
+    rgba(16, 17, 19, 0.78) 100%
   );
   transition: opacity 320ms var(--ease-crisp);
 }
@@ -1526,7 +1526,7 @@ kbd {
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(18, 16, 14, 0.72);
+  background: rgba(19, 20, 23, 0.76);
   border: 1px solid var(--hairline);
   backdrop-filter: blur(12px);
 }
@@ -1655,7 +1655,7 @@ kbd {
   padding: 10px 14px;
   border-radius: 14px;
   border: 1px solid var(--hairline-strong);
-  background: rgba(16, 14, 12, 0.92);
+  background: rgba(19, 20, 23, 0.92);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
@@ -1721,14 +1721,14 @@ kbd {
   padding: 0;
   border: 1px solid var(--hairline-strong);
   border-radius: 14px;
-  background: rgba(16, 14, 12, 0.96);
+  background: rgba(19, 20, 23, 0.96);
   color: var(--ink-primary);
   width: min(490px, calc(100vw - 32px));
   box-shadow: 0 28px 64px rgba(0, 0, 0, 0.76);
 }
 
 .shortcuts-dialog::backdrop {
-  background: rgba(7, 6, 5, 0.76);
+  background: rgba(12, 13, 15, 0.76);
   backdrop-filter: blur(6px);
 }
 
@@ -1830,7 +1830,7 @@ kbd {
   .tracklist-stage {
     height: 100%;
     min-height: 0;
-    background: rgba(18, 16, 14, 0.44);
+    background: rgba(20, 21, 24, 0.56);
     border: 1px solid var(--hairline);
     border-radius: 14px;
     padding: 14px 20px 14px;

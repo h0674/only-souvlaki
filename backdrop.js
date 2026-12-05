@@ -90,40 +90,26 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function drawAmbientGlows(playing) {
-    const x1 = width * (0.26 + Math.sin(t * 0.45) * 0.06);
-    const y1 = height * (0.34 + Math.cos(t * 0.36) * 0.05);
-    const r1 = Math.max(width, height) * (0.48 + smoothedEnergy * 0.14);
+  function drawAmbientGlows() {
+    // Nostalgic matte 35mm film-black base with ultra-subtle silver-smoke depth
+    const x1 = width * (0.28 + Math.sin(t * 0.45) * 0.05);
+    const y1 = height * (0.34 + Math.cos(t * 0.36) * 0.04);
+    const r1 = Math.max(width, height) * (0.52 + smoothedEnergy * 0.1);
     const g1 = ctx.createRadialGradient(x1, y1, 0, x1, y1, r1);
-    g1.addColorStop(0, `rgba(216, 184, 120, ${(0.095 + smoothedEnergy * 0.13).toFixed(3)})`);
-    g1.addColorStop(0.55, `rgba(216, 184, 120, ${(0.03 + smoothedEnergy * 0.04).toFixed(3)})`);
-    g1.addColorStop(1, "rgba(11, 10, 9, 0)");
+    g1.addColorStop(0, `rgba(226, 229, 236, ${(0.036 + smoothedEnergy * 0.035).toFixed(3)})`);
+    g1.addColorStop(0.58, "rgba(160, 166, 178, 0.012)");
+    g1.addColorStop(1, "rgba(16, 17, 19, 0)");
     ctx.fillStyle = g1;
     ctx.fillRect(0, 0, width, height);
 
-    const x2 = width * (0.76 + Math.cos(t * 0.33) * 0.07);
-    const y2 = height * (0.64 + Math.sin(t * 0.42) * 0.06);
-    const r2 = Math.max(width, height) * (0.44 + smoothedEnergy * 0.12);
+    const x2 = width * (0.75 + Math.cos(t * 0.33) * 0.06);
+    const y2 = height * (0.65 + Math.sin(t * 0.42) * 0.05);
+    const r2 = Math.max(width, height) * (0.46 + smoothedEnergy * 0.09);
     const g2 = ctx.createRadialGradient(x2, y2, 0, x2, y2, r2);
-    if (starsAlpha > snowAlpha) {
-      g2.addColorStop(0, `rgba(92, 106, 148, ${(0.1 + smoothedEnergy * 0.11).toFixed(3)})`);
-      g2.addColorStop(0.6, "rgba(158, 75, 54, 0.025)");
-    } else {
-      g2.addColorStop(0, `rgba(158, 75, 54, ${(0.09 + smoothedEnergy * 0.12).toFixed(3)})`);
-      g2.addColorStop(0.6, "rgba(158, 75, 54, 0.02)");
-    }
-    g2.addColorStop(1, "rgba(11, 10, 9, 0)");
+    g2.addColorStop(0, `rgba(176, 180, 192, ${(0.028 + smoothedEnergy * 0.03).toFixed(3)})`);
+    g2.addColorStop(1, "rgba(16, 17, 19, 0)");
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, width, height);
-
-    if (playing) {
-      // Subtle atmospheric horizon tint
-      const hg = ctx.createLinearGradient(0, height * 0.72, 0, height);
-      hg.addColorStop(0, "rgba(11, 10, 9, 0)");
-      hg.addColorStop(1, `rgba(216, 184, 120, ${(0.035 * snowAlpha + 0.02 * starsAlpha).toFixed(3)})`);
-      ctx.fillStyle = hg;
-      ctx.fillRect(0, height * 0.72, width, height * 0.28);
-    }
   }
 
   function renderSnow(dt, alphaScale, playing) {
@@ -257,7 +243,7 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     starsAlpha += (targetStars - starsAlpha) * fadeRate;
 
     ctx.clearRect(0, 0, width, height);
-    drawAmbientGlows(playing);
+    drawAmbientGlows();
     renderSnow(dt, snowAlpha, playing);
     renderStars(dt, starsAlpha, playing);
 
