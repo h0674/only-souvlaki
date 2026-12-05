@@ -1,10 +1,12 @@
 /**
  * Atmospheric normal-mode backdrop engine for Slowdive — Souvlaki.
- * Cycles smoothly between "snow" (Snowfall) and "stars" (Stargazing) after each track.
- * Automatically pauses when Fullscreen cover-visuals mode is active.
+ * Cycles between "snow" (Snowfall piling up at the bottom, stopping at the crest)
+ * and "stars" (Stargazing with intact twinkling stars and a subtle light drizzle
+ * that gently melts the snow pile away), paced to each track's playback progress.
  */
-export function createBackdropEngine(canvas, getAudioMetrics) {
-  const ctx = canvas.getContext("2d");
+export function createBackdropEngine(hazeCanvas, driftCanvas, getAudioMetrics) {
+  const ctx = hazeCanvas.getContext("2d");
+  const dCtx = driftCanvas ? driftCanvas.getContext("2d") : null;
   if (!ctx) {
     return {
       start() {},
@@ -34,9 +36,24 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
   let snowAlpha = 1;
   let starsAlpha = 0;
 
-  // 3 depth layers of snowflakes (~96 total)
+  // 72-bin snowdrift heightfield along the bottom edge
+  const BINS = 72;
+  const hillShape = Array.from({ length: BINS }, (_, i) => {
+    const u = i / (BINS - 1);
+    const edges = Math.pow(Math.abs(u - 0.5) * 2, 1.7) * 0.24;
+    const wave = 0.62 + 0.14 * Math.sin(u * Math.PI * 3.2 + 0.4) + 0.08 * Math.cos(u * Math.PI * 6.5) + edges;
+    return Math.min(1, Math.max(0.42, wave));
+  });
+  const meltBias = Array.from({ length: BINS }, (_, i) => {
+    const u = i / (BINS - 1);
+    return 0.85 + 0.3 * (0.5 + 0.5 * Math.sin(u * Math.PI * 5.7 + 1.1));
+  });
+  const driftHeights = new Float32Array(BINS);
+  const startDrift = new Float32Array(BINS);
+
+  // Snowflakes (3 depth layers)
   const snowflakes = Array.from({ length: 96 }, (_, i) => {
-    const layer = i % 3; // 0 = far, 1 = mid, 2 = near
+    const layer = i % 3;
     return {
       x: Math.random(),
       y: Math.random(),
@@ -66,7 +83,7 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     warm: i % 4 === 0,
   }));
 
-  // Multi-magnitude starfield (~130 stars)
+  // Multi-magnitude starfield (~130 stars, kept completely intact)
   const stars = Array.from({ length: 130 }, (_, i) => ({
     x: Math.random(),
     y: Math.random(),
@@ -78,38 +95,43 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     warm: i % 3 === 0,
   }));
 
-  const MAX_METEORS = 3;
-  const shootingStars = [];
-  let nextMeteorTimer = 0.9;
+  // Light atmospheric rain (~92 fine diagonal streaks) + snow-crest ripples
+  const drizzleDrops = Array.from({ length: 92 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    len: 15 + Math.random() * 14,
+    speedY: 0.42 + Math.random() * 0.2,
+    driftX: 0.038 + Math.random() * 0.016,
+    alpha: 0.2 + Math.random() * 0.22,
+    width: 0.85 + Math.random() * 0.45,
+  }));
+  const drizzleRipples = [];
 
-  function spawnShootingStar() {
-    const startX = 0.06 + Math.random() * 0.72;
-    const startY = 0.04 + Math.random() * 0.4;
-    const angle = Math.PI * (0.13 + Math.random() * 0.15);
-    const speed = 0.48 + Math.random() * 0.34;
-    shootingStars.push({
-      x: startX,
-      y: startY,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed * (width / Math.max(1, height)),
-      tailSpan: 0.11 + Math.random() * 0.08,
-      brightness: 0.65 + Math.random() * 0.35,
-      life: 0,
-      maxLife: 0.65 + Math.random() * 0.4,
-    });
+  function getDriftHeightAtX(normX) {
+    const clamped = Math.min(1, Math.max(0, normX));
+    const exact = clamped * (BINS - 1);
+    const i0 = Math.floor(exact);
+    const i1 = Math.min(BINS - 1, i0 + 1);
+    const frac = exact - i0;
+    return driftHeights[i0] * (1 - frac) + driftHeights[i1] * frac;
   }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = Math.max(320, window.innerWidth);
     height = Math.max(240, window.innerHeight);
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
+    hazeCanvas.width = Math.floor(width * dpr);
+    hazeCanvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (driftCanvas && dCtx) {
+      driftCanvas.width = Math.floor(width * dpr);
+      driftCanvas.height = Math.floor(height * dpr);
+      dCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
   }
 
   function drawAmbientGlows() {
-    // Nostalgic matte 35mm film-black base with ultra-subtle silver-smoke depth
     const x1 = width * (0.28 + Math.sin(t * 0.45) * 0.05);
     const y1 = height * (0.34 + Math.cos(t * 0.36) * 0.04);
     const r1 = Math.max(width, height) * (0.52 + smoothedEnergy * 0.1);
@@ -169,17 +191,24 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
       if (!prefersReducedMotion) {
         f.y += f.speedY * dt * speedBoost;
         f.x += (wind + Math.sin(t * f.swayFreq + f.phase) * f.swayAmp) * dt * (0.7 + f.layer * 0.25);
-        if (f.y > 1.03) {
-          f.y = -0.03;
-          f.x = Math.random();
-        }
-        if (f.x < -0.03) f.x = 1.03;
-        if (f.x > 1.03) f.x = -0.03;
+        if (f.x < -0.02) f.x = 1.02;
+        if (f.x > 1.02) f.x = -0.02;
       }
 
+      const surfaceY = height - getDriftHeightAtX(f.x);
+      let py = f.y * height;
+      if (py + f.r * 0.4 >= surfaceY) {
+        f.y = -0.02 - Math.random() * 0.03;
+        f.x = Math.random();
+        py = f.y * height;
+      }
+
+      const distAboveCrest = surfaceY - py;
+      const settleFade = distAboveCrest < 8 ? Math.max(0, distAboveCrest / 8) : 1;
       const px = f.x * width;
-      const py = f.y * height;
-      const a = f.alpha * alphaScale;
+      const a = f.alpha * alphaScale * settleFade;
+      if (a <= 0.005) continue;
+
       ctx.fillStyle = f.warm
         ? `rgba(216, 184, 120, ${a.toFixed(3)})`
         : `rgba(241, 236, 226, ${a.toFixed(3)})`;
@@ -193,25 +222,34 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
         c.y += c.speedY * dt * speedBoost;
         c.x += (wind + Math.sin(t * c.swayFreq + c.phase) * c.swayAmp) * dt;
         c.rot += c.rotSpeed * dt;
-        if (c.y > 1.04) {
-          c.y = -0.04;
-          c.x = Math.random();
-        }
-        if (c.x < -0.04) c.x = 1.04;
-        if (c.x > 1.04) c.x = -0.04;
+        if (c.x < -0.03) c.x = 1.03;
+        if (c.x > 1.03) c.x = -0.03;
       }
-      const a = c.alpha * alphaScale;
+
+      const surfaceY = height - getDriftHeightAtX(c.x);
+      let py = c.y * height;
+      if (py + c.r * 0.45 >= surfaceY) {
+        c.y = -0.03 - Math.random() * 0.04;
+        c.x = Math.random();
+        py = c.y * height;
+      }
+
+      const distAboveCrest = surfaceY - py;
+      const settleFade = distAboveCrest < 10 ? Math.max(0, distAboveCrest / 10) : 1;
+      const a = c.alpha * alphaScale * settleFade;
+      if (a <= 0.005) continue;
+
       const color = c.warm
         ? `rgba(216, 184, 120, ${a.toFixed(3)})`
         : `rgba(241, 236, 226, ${a.toFixed(3)})`;
-      drawCrystalFlake(c.x * width, c.y * height, c.r, c.rot, color);
+      drawCrystalFlake(c.x * width, py, c.r, c.rot, color);
     }
   }
 
-  function renderStars(dt, alphaScale, playing) {
+  function renderStarsAndDrizzle(dt, alphaScale, playing) {
     if (alphaScale <= 0.01) return;
 
-    // Gentle drift & twinkling starfield
+    // Intact twinkling starfield
     for (const s of stars) {
       if (!prefersReducedMotion) {
         s.x -= 0.0014 * dt * (playing ? 1.25 : 0.8);
@@ -231,7 +269,6 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
       ctx.arc(px, py, s.r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Delicate 4-point cross-glint on brightest stars
       if (s.glint && twinkle > 0.72) {
         const arm = s.r * (3.2 + smoothedEnergy * 2.2);
         ctx.strokeStyle = `rgba(241, 236, 226, ${(a * 0.45).toFixed(3)})`;
@@ -245,49 +282,149 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
       }
     }
 
-    // Tasteful pool of shooting stars (up to 3 concurrent)
-    if (!prefersReducedMotion && alphaScale > 0.05) {
-      nextMeteorTimer -= dt * (playing ? 1.25 : 0.95);
-      if (nextMeteorTimer <= 0 && shootingStars.length < MAX_METEORS) {
-        spawnShootingStar();
-        nextMeteorTimer = 1.1 + Math.random() * 1.9;
-      }
+    // Atmospheric rain catching light against the dark starry sky
+    if (!prefersReducedMotion) {
+      const rainSpeed = playing ? 1.12 + smoothedEnergy * 0.35 : 0.9;
+      ctx.save();
+      ctx.lineCap = "round";
+      for (const d of drizzleDrops) {
+        d.y += d.speedY * dt * rainSpeed;
+        d.x += d.driftX * dt * rainSpeed;
+        if (d.x > 1.02) d.x = -0.02;
 
-      for (let i = shootingStars.length - 1; i >= 0; i--) {
-        const m = shootingStars[i];
-        m.life += dt;
-        m.x += m.vx * dt;
-        m.y += m.vy * dt;
+        const localH = getDriftHeightAtX(d.x);
+        const surfaceY = height - localH;
+        const headY = d.y * height;
 
-        const progress = m.life / m.maxLife;
-        if (progress >= 1) {
-          shootingStars.splice(i, 1);
+        if (headY >= surfaceY) {
+          if (localH > 1.5 && drizzleRipples.length < 24 && Math.random() < 0.55) {
+            drizzleRipples.push({
+              x: d.x * width,
+              y: surfaceY,
+              life: 0,
+              maxLife: 0.26,
+            });
+          }
+          d.y = -0.04 - Math.random() * 0.08;
+          d.x = Math.random();
           continue;
         }
 
-        const headX = m.x * width;
-        const headY = m.y * height;
-        const tailX = headX - m.vx * width * m.tailSpan;
-        const tailY = headY - m.vy * height * m.tailSpan;
-        const fade = Math.sin(progress * Math.PI) * alphaScale * m.brightness;
+        const headX = d.x * width;
+        const tailX = headX - d.driftX * 48;
+        const tailY = headY - d.len;
+        const a = d.alpha * alphaScale;
 
         const grad = ctx.createLinearGradient(tailX, tailY, headX, headY);
-        grad.addColorStop(0, "rgba(216, 184, 120, 0)");
-        grad.addColorStop(0.7, `rgba(216, 184, 120, ${(0.55 * fade).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(250, 247, 242, ${(0.95 * fade).toFixed(3)})`);
+        grad.addColorStop(0, "rgba(225, 230, 238, 0)");
+        grad.addColorStop(1, `rgba(232, 236, 242, ${a.toFixed(3)})`);
 
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.2 + m.brightness * 0.55;
+        ctx.lineWidth = d.width;
         ctx.beginPath();
         ctx.moveTo(tailX, tailY);
         ctx.lineTo(headX, headY);
         ctx.stroke();
-
-        ctx.fillStyle = `rgba(250, 247, 242, ${fade.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(headX, headY, 1.3 + m.brightness * 0.6, 0, Math.PI * 2);
-        ctx.fill();
       }
+      ctx.restore();
+    }
+  }
+
+  function updateDriftSimulation(dt, progress) {
+    const maxPileHeight = Math.min(46, Math.max(26, height * 0.054));
+
+    if (targetScene === "snow") {
+      // Pile snow organically paced to current song progress
+      const smoothRate = Math.min(1, dt * 3.8);
+      for (let i = 0; i < BINS; i++) {
+        const target = progress * maxPileHeight * hillShape[i];
+        driftHeights[i] += (target - driftHeights[i]) * smoothRate;
+      }
+    } else {
+      // Stargazing + drizzle: gentle organic snow melt paced to current song progress
+      const smoothRate = Math.min(1, dt * 3.4);
+      const remaining = Math.max(0, 1 - progress);
+      for (let i = 0; i < BINS; i++) {
+        // Subtle organic variation during mid-melt, guaranteed to reach 0 cleanly by progress = 1
+        const localRemaining = remaining <= 0.01
+          ? 0
+          : Math.max(0, Math.min(1, Math.pow(remaining, meltBias[i])));
+        const target = startDrift[i] * localRemaining;
+        driftHeights[i] += (target - driftHeights[i]) * smoothRate;
+        if (remaining <= 0.005 && driftHeights[i] < 0.4) driftHeights[i] = 0;
+      }
+    }
+
+    for (let i = drizzleRipples.length - 1; i >= 0; i--) {
+      drizzleRipples[i].life += dt;
+      if (drizzleRipples[i].life >= drizzleRipples[i].maxLife) {
+        drizzleRipples.splice(i, 1);
+      }
+    }
+  }
+
+  function renderDriftLayer() {
+    if (!dCtx) return;
+    dCtx.clearRect(0, 0, width, height);
+
+    let maxH = 0;
+    for (let i = 0; i < BINS; i++) {
+      if (driftHeights[i] > maxH) maxH = driftHeights[i];
+    }
+
+    if (maxH > 0.35) {
+      const step = width / (BINS - 1);
+      const pts = [];
+      for (let i = 0; i < BINS; i++) {
+        pts.push({ x: i * step, y: height - driftHeights[i] });
+      }
+
+      dCtx.save();
+      dCtx.beginPath();
+      dCtx.moveTo(0, height);
+      dCtx.lineTo(pts[0].x, pts[0].y);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+        const my = (pts[i].y + pts[i + 1].y) * 0.5;
+        dCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      }
+      const last = pts[pts.length - 1];
+      dCtx.lineTo(last.x, last.y);
+      dCtx.lineTo(width, height);
+      dCtx.closePath();
+
+      const grad = dCtx.createLinearGradient(0, height - maxH - 4, 0, height);
+      grad.addColorStop(0, "rgba(241, 236, 226, 0.88)");
+      grad.addColorStop(0.45, "rgba(214, 210, 202, 0.72)");
+      grad.addColorStop(1, "rgba(154, 152, 148, 0.65)");
+      dCtx.fillStyle = grad;
+      dCtx.fill();
+
+      dCtx.beginPath();
+      dCtx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+        const my = (pts[i].y + pts[i + 1].y) * 0.5;
+        dCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      }
+      dCtx.lineTo(last.x, last.y);
+      dCtx.strokeStyle = "rgba(250, 247, 242, 0.62)";
+      dCtx.lineWidth = 1.4;
+      dCtx.stroke();
+      dCtx.restore();
+    }
+
+    // Subtle raindrop ripples where drops touch the snow crest
+    for (const rp of drizzleRipples) {
+      const p = rp.life / rp.maxLife;
+      const rad = 2 + p * 5.5;
+      const a = (1 - p) * 0.38 * starsAlpha;
+      if (a <= 0.01) continue;
+      dCtx.strokeStyle = `rgba(235, 238, 244, ${a.toFixed(3)})`;
+      dCtx.lineWidth = 1.0;
+      dCtx.beginPath();
+      dCtx.arc(rp.x, rp.y, rad, Math.PI, Math.PI * 2);
+      dCtx.stroke();
     }
   }
 
@@ -297,26 +434,47 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
 
-    const metrics = getAudioMetrics ? getAudioMetrics() : { energy: 0, playing: false };
+    const metrics = getAudioMetrics ? getAudioMetrics() : { energy: 0, playing: false, progress: 0 };
     smoothedEnergy += (metrics.energy - smoothedEnergy) * 0.12;
     const playing = metrics.playing;
+    const progress = Number.isFinite(metrics.progress) ? Math.min(1, Math.max(0, metrics.progress)) : 0;
+
     if (!prefersReducedMotion) {
       t += dt * (playing ? 1.15 : 0.75);
     }
 
-    // Smooth ~900ms crossfade between Snowfall & Stargazing
     const targetSnow = targetScene === "snow" ? 1 : 0;
     const targetStars = targetScene === "stars" ? 1 : 0;
     const fadeRate = Math.min(1, dt * 1.6);
     snowAlpha += (targetSnow - snowAlpha) * fadeRate;
     starsAlpha += (targetStars - starsAlpha) * fadeRate;
 
+    // Update drift heights first so falling snowflakes & drizzle stop cleanly at the current crest
+    updateDriftSimulation(dt, progress);
+
     ctx.clearRect(0, 0, width, height);
     drawAmbientGlows();
     renderSnow(dt, snowAlpha, playing);
-    renderStars(dt, starsAlpha, playing);
+    renderStarsAndDrizzle(dt, starsAlpha, playing);
+
+    renderDriftLayer();
 
     rafId = requestAnimationFrame(frame);
+  }
+
+  function switchToScene(nextScene) {
+    if (nextScene === targetScene) return;
+    targetScene = nextScene;
+    if (nextScene === "stars") {
+      for (let i = 0; i < BINS; i++) {
+        startDrift[i] = driftHeights[i];
+      }
+      drizzleRipples.length = 0;
+    } else {
+      driftHeights.fill(0);
+      startDrift.fill(0);
+      drizzleRipples.length = 0;
+    }
   }
 
   resize();
@@ -332,6 +490,7 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
       paused = true;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = 0;
+      if (dCtx) dCtx.clearRect(0, 0, width, height);
     },
     resume() {
       if (!paused) return;
@@ -343,11 +502,11 @@ export function createBackdropEngine(canvas, getAudioMetrics) {
     resize,
     setScene(scene) {
       if (scene === "snow" || scene === "stars") {
-        targetScene = scene;
+        switchToScene(scene);
       }
     },
     toggleScene() {
-      targetScene = targetScene === "snow" ? "stars" : "snow";
+      switchToScene(targetScene === "snow" ? "stars" : "snow");
       return targetScene;
     },
     getScene() {

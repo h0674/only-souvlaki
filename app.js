@@ -10,6 +10,7 @@ const audio = document.getElementById("audio-player");
 const coverImage = document.getElementById("cover-image");
 const coverFrame = document.getElementById("cover-frame");
 const hazeCanvas = document.getElementById("haze-canvas");
+const driftCanvas = document.getElementById("drift-canvas");
 const horizonCanvas = document.getElementById("horizon-canvas");
 
 const nowMetaEl = document.getElementById("now-meta");
@@ -217,8 +218,15 @@ function ensureAudioGraph() {
 
 function getAudioMetrics() {
   const playing = !audio.paused && !audio.ended;
+  const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+  const progress = state.isSeeking
+    ? Math.min(1, Math.max(0, Number(seekSlider.value) / 1000))
+    : dur > 0
+    ? Math.min(1, Math.max(0, audio.currentTime / dur))
+    : 0;
+
   if (!analyser || !freqData || !playing) {
-    return { bass: 0, mid: 0, energy: 0, playing, bins: null };
+    return { bass: 0, mid: 0, energy: 0, playing, progress, currentTime: audio.currentTime || 0, duration: dur, bins: null };
   }
   analyser.getByteFrequencyData(freqData);
   let bass = 0;
@@ -232,6 +240,9 @@ function getAudioMetrics() {
     mid,
     energy: bass * 0.58 + mid * 0.42,
     playing,
+    progress,
+    currentTime: audio.currentTime || 0,
+    duration: dur,
     bins: freqData,
   };
 }
@@ -937,6 +948,7 @@ async function enterFullscreen() {
   state.fullscreen = true;
   if (backdropEngine) backdropEngine.pause();
   hazeCanvas.hidden = true;
+  if (driftCanvas) driftCanvas.hidden = true;
 
   fullscreenStage.hidden = false;
   requestAnimationFrame(() => fullscreenStage.classList.add("is-open"));
@@ -968,6 +980,7 @@ async function exitFullscreen({ fromNativeEvent = false } = {}) {
   if (visualEngine) visualEngine.stop();
 
   hazeCanvas.hidden = false;
+  if (driftCanvas) driftCanvas.hidden = false;
   if (backdropEngine) backdropEngine.resume();
 
   if (!fromNativeEvent && document.fullscreenElement && document.exitFullscreen) {
@@ -1410,7 +1423,7 @@ function init() {
   updateVolumeUI();
   updateRightViewUI();
   setupSleeveTilt();
-  backdropEngine = createBackdropEngine(hazeCanvas, getAudioMetrics);
+  backdropEngine = createBackdropEngine(hazeCanvas, driftCanvas, getAudioMetrics);
   backdropEngine.start();
   updateAtmosphereLabel();
   visualEngine = createVisualEngine(fsCanvas, coverImage, getAudioMetrics);
