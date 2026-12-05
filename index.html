@@ -184,9 +184,25 @@
         </div>
       </section>
 
-      <section class="tracklist-stage" aria-label="Album tracklist and liner credits">
-        <div class="tracklist-scroll">
+      <section class="tracklist-stage" aria-label="Album tracklist, synced lyrics, and credits">
+        <div class="stage-head">
+          <div class="view-switcher" role="tablist" aria-label="Panel view">
+            <button type="button" id="view-tracks-btn" class="view-tab is-active" role="tab" data-view="tracks" aria-selected="true">
+              Tracklist
+            </button>
+            <button type="button" id="view-lyrics-btn" class="view-tab" role="tab" data-view="lyrics" aria-selected="false">
+              Synced Lyrics
+            </button>
+          </div>
+          <span id="stage-meta-hint" class="stage-meta-hint">19 tracks · 14 synced</span>
+        </div>
+
+        <div class="tracklist-scroll" id="tracks-panel">
           <div id="tracklist-root" class="tracklist-root"></div>
+        </div>
+
+        <div class="lyrics-scroll" id="lyrics-panel" hidden>
+          <div id="lyrics-root" class="lyrics-root" aria-live="off"></div>
         </div>
 
         <footer class="sleeve-colophon">
@@ -196,7 +212,7 @@
           </div>
           <ul class="credits-grid" id="credits-list"></ul>
           <p class="colophon-hint">
-            <kbd>Space</kbd> play · <kbd>N</kbd>/<kbd>P</kbd> track · <kbd>F</kbd> fullscreen · <kbd>?</kbd> shortcuts
+            <kbd>Space</kbd> play · <kbd>N</kbd>/<kbd>P</kbd> track · <kbd>L</kbd> lyrics · <kbd>F</kbd> fullscreen · <kbd>?</kbd> shortcuts
           </p>
         </footer>
       </section>
@@ -206,6 +222,13 @@
   <!-- Fullscreen Looping Cover Visuals Overlay -->
   <section id="fullscreen-stage" class="fullscreen-stage" aria-label="Fullscreen album visuals" hidden>
     <canvas id="fs-canvas" aria-hidden="true"></canvas>
+
+    <!-- Always-visible floating synced lyrics when enabled -->
+    <div class="fs-lyrics-stage" id="fs-lyrics-stage" aria-live="polite" hidden>
+      <p id="fs-lyric-current" class="fs-lyric-current"></p>
+      <p id="fs-lyric-next" class="fs-lyric-next"></p>
+    </div>
+
     <div class="fs-hud" id="fs-hud">
       <div class="fs-top">
         <div class="fs-brand">
@@ -220,6 +243,9 @@
             <button type="button" class="fs-mode-btn" data-visual="prism">Prism Echo</button>
             <button type="button" class="fs-mode-btn" data-visual="strip">Film Strip</button>
           </div>
+          <button type="button" id="fs-lyrics-btn" class="util-btn" aria-pressed="true" title="Toggle fullscreen lyrics (L)">
+            <span class="util-label">Lyrics</span>
+          </button>
           <button type="button" id="fs-exit-btn" class="util-btn" aria-label="Exit fullscreen" title="Exit fullscreen (Esc or F)">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="4 14 10 14 10 20"></polyline>
@@ -326,6 +352,7 @@
         <div class="shortcut-item"><dt><kbd>M</kbd></dt><dd>Mute or unmute</dd></div>
         <div class="shortcut-item"><dt><kbd>S</kbd></dt><dd>Toggle shuffle order</dd></div>
         <div class="shortcut-item"><dt><kbd>R</kbd></dt><dd>Cycle repeat (off / all / one)</dd></div>
+        <div class="shortcut-item"><dt><kbd>L</kbd></dt><dd>Switch Tracklist / Synced Lyrics (or toggle captions in fullscreen)</dd></div>
         <div class="shortcut-item"><dt><kbd>F</kbd></dt><dd>Toggle fullscreen cover visuals</dd></div>
         <div class="shortcut-item"><dt><kbd>V</kbd></dt><dd>Cycle visual loop style in fullscreen</dd></div>
         <div class="shortcut-item"><dt><kbd>?</kbd> / <kbd>Esc</kbd></dt><dd>Open or exit overlays</dd></div>

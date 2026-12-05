@@ -5,7 +5,9 @@ node_modules/
 *.log
 .impeccable/
 assets/audio/*.mp3
+assets/lyrics/*.srt
 *.mp3
+*.srt
 *.wav
 *.flac
 *.m4a
