@@ -1,27 +1,27 @@
 # only-souvlaki
 
-A dedicated, album-themed listening room for Slowdive's *Souvlaki* (Creation Records, CRECD 139, 1993) — featuring all 19 tracks across the original 10-track LP, *Outside Your Room* single cuts, and the *5 EP* + remixes.
+A quiet, dedicated listening room built exclusively for Slowdive's *Souvlaki* (1993) — spanning all 19 tracks across the original album, single versions, and the *5 EP* remixes.
 
-## Run Locally
+## What's Inside
 
-Audio files (`.mp3`) and local offline subtitle lyrics (`.srt`) are excluded from Git (`.gitignore`). Place your local `.mp3` files matching `tracks.js` inside `assets/audio/` (and optional offline `.srt` files inside `assets/lyrics/`), then serve the directory with any static HTTP server:
+- **Made for *Souvlaki*:** Styled after the original 1993 sleeve on a soft dark backdrop, with everything arranged cleanly in a single screen.
+- **Synced Lyrics:** Lyrics automatically appear and follow along line by line as each song plays — click any line to jump straight to that moment.
+- **Shifting Weather:** After every track, the atmosphere cycles between **Snowfall** — where snow gently piles up along the bottom as the song plays — and **Stargazing** — a starry night sky with light rain that slowly melts the snow away.
+- **Fullscreen Visuals:** Expand into a distraction-free fullscreen view with three looping album cover styles (*Tape Drift*, *Prism Echo*, and *Film Strip*) and floating live lyrics.
+- **Easy Controls:** Use `Space` to play or pause, `N` / `P` to skip tracks, `L` for lyrics, `F` for fullscreen, or `?` to see every shortcut.
+
+## Playing Locally
+
+Audio files are not included in this repository. To listen locally, place your own *Souvlaki* `.mp3` files in `assets/audio/`, start a local server in this folder:
 
 ```bash
 npx serve .
 ```
 
-or with Python:
+or
 
 ```bash
 python -m http.server 4173
 ```
 
-Then open `http://localhost:4173` (or the printed port) in your browser.
-
-## Features
-
-- **Single-viewport desktop sleeve** (`100dvh`) pairing the framed album player on the left with a scrollable tracklist / time-synced lyrics panel and Creation Records credits on the right.
-- **Live online synced lyrics (`L`)**: fetches accurate *Souvlaki* synced lyrics from [LRCLIB](https://lrclib.net) (with local `.srt` fallback), automatically pops into view when playback begins, supports click-to-seek lines, and auto-centers active lyrics.
-- **Cycling atmospheric backdrops**: smoothly alternates between **Snowfall** and **Stargazing** (twinkling stars & shooting stars) after each track in normal view, pausing cleanly when Fullscreen visuals open.
-- **Crisp audio-reactive controls**: 64-bar interactive waveform scrubber with hover time preview, circular play progress ring, animated volume speaker & slider, 3D sleeve tilt, and crisp track-switch transitions.
-- **Fullscreen Cover Visuals (`F`)**: launched directly next to the volume controls, rendering seamless looping visuals of the *Souvlaki* album cover across three modes (`Tape Drift`, `Prism Echo`, `Film Strip` — switch with `V`) plus live synced lyric captions (`L`).
+and open the printed address in your browser.

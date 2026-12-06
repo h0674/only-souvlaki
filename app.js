@@ -116,6 +116,7 @@ let fsIdleTimer = 0;
 let volPopTimer = 0;
 let visualEngine = null;
 let backdropEngine = null;
+let waveformController = null;
 let lyricLoadToken = 0;
 
 function formatTime(seconds) {
@@ -759,6 +760,10 @@ function updateTransportButtons() {
     fullscreenStage.classList.remove("is-idle");
     clearTimeout(fsIdleTimer);
   }
+  if (waveformController) {
+    waveformController.drawOnce();
+    waveformController.syncLoop();
+  }
 }
 
 function selectTrack(index, { autoplay = false, animate = false, cycleBackdrop = false } = {}) {
@@ -782,6 +787,7 @@ function selectTrack(index, { autoplay = false, animate = false, cycleBackdrop =
   renderNowPlaying({ animate });
   fetchLyricsForCurrentTrack();
   savePersistedState();
+  if (waveformController) waveformController.drawOnce();
 
   if (autoplay) {
     playCurrent({ autoOpenLyrics: Boolean(track.lrcName) });
@@ -956,6 +962,7 @@ async function enterFullscreen() {
   setVisualMode(state.visualMode);
   updateTransportButtons();
   syncLyricsToTime(audio.currentTime);
+  if (waveformController) waveformController.syncLoop();
   if (visualEngine) visualEngine.start();
   scheduleFsHudHide();
 
@@ -981,7 +988,11 @@ async function exitFullscreen({ fromNativeEvent = false } = {}) {
 
   hazeCanvas.hidden = false;
   if (driftCanvas) driftCanvas.hidden = false;
-  if (backdropEngine) backdropEngine.resume();
+  if (backdropEngine && !document.hidden) backdropEngine.resume();
+  if (waveformController) {
+    waveformController.drawOnce();
+    waveformController.syncLoop();
+  }
 
   if (!fromNativeEvent && document.fullscreenElement && document.exitFullscreen) {
     try {
@@ -1033,6 +1044,7 @@ function bindSeekSlider(slider) {
       fsElapsedEl.textContent = targetStr;
       syncLyricsToTime(targetSec, { forceScroll: true });
     }
+    if (waveformController) waveformController.drawOnce();
   });
 
   slider.addEventListener("change", () => {
@@ -1042,6 +1054,7 @@ function bindSeekSlider(slider) {
       syncLyricsToTime(targetSec, { forceScroll: true });
     }
     state.isSeeking = false;
+    if (waveformController) waveformController.drawOnce();
   });
 }
 
@@ -1097,11 +1110,13 @@ function bindEvents() {
       seekTooltip.style.left = `${(ratio * 100).toFixed(2)}%`;
       seekTooltip.textContent = formatTime(ratio * dur);
     }
+    if (waveformController) waveformController.drawOnce();
   });
 
   scrubberWrap.addEventListener("pointerleave", () => {
     state.hoverRatio = null;
     seekTooltip.hidden = true;
+    if (waveformController) waveformController.drawOnce();
   });
 
   viewTracksBtn.addEventListener("click", () => setRightView("tracks"));
@@ -1169,6 +1184,24 @@ function bindEvents() {
       exitFullscreen({ fromNativeEvent: true });
     }
     if (visualEngine && state.fullscreen) visualEngine.resize();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (backdropEngine) backdropEngine.pause();
+      if (visualEngine) visualEngine.stop();
+      if (waveformController) waveformController.syncLoop();
+    } else {
+      if (state.fullscreen) {
+        if (visualEngine) visualEngine.start();
+      } else {
+        if (backdropEngine) backdropEngine.resume();
+        if (waveformController) {
+          waveformController.drawOnce();
+          waveformController.syncLoop();
+        }
+      }
+    }
   });
 
   shortcutsBtn.addEventListener("click", () => {
@@ -1336,15 +1369,20 @@ function bindEvents() {
   }
 }
 
-function startWaveformCanvasLoop() {
+function createWaveformController() {
   const horizonCtx = horizonCanvas.getContext("2d");
-  if (!horizonCtx) return;
+  if (!horizonCtx) {
+    return { drawOnce() {}, syncLoop() {} };
+  }
 
+  const WAVE_INTERVAL = 1000 / 24; // Smooth 24fps while playing; 0fps when paused or fullscreen
   let hWidth = 0;
   let hHeight = 0;
+  let rafId = 0;
+  let lastDrawTs = 0;
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const rect = horizonCanvas.getBoundingClientRect();
     hWidth = Math.max(120, Math.floor(rect.width));
     hHeight = Math.max(28, Math.floor(rect.height));
@@ -1353,14 +1391,7 @@ function startWaveformCanvasLoop() {
     horizonCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  resize();
-  window.addEventListener("resize", () => {
-    resize();
-    if (backdropEngine && !state.fullscreen) backdropEngine.resize();
-    if (visualEngine && state.fullscreen) visualEngine.resize();
-  });
-
-  function drawWaveformFrame() {
+  function drawOnce() {
     const metrics = getAudioMetrics();
     const playing = metrics.playing;
 
@@ -1407,13 +1438,40 @@ function startWaveformCanvasLoop() {
 
     horizonCtx.fillStyle = "#f1ece2";
     horizonCtx.fillRect(Math.max(0, Math.min(hWidth - 1.5, playX - 0.75)), 3, 1.5, hHeight - 6);
+  }
 
-    if (!prefersReducedMotion) {
-      requestAnimationFrame(drawWaveformFrame);
+  function tick(ts) {
+    if (audio.paused || audio.ended || state.fullscreen || document.hidden || prefersReducedMotion) {
+      rafId = 0;
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+    if (lastDrawTs && ts - lastDrawTs < WAVE_INTERVAL) return;
+    lastDrawTs = ts;
+    drawOnce();
+  }
+
+  function syncLoop() {
+    const shouldRun = !audio.paused && !audio.ended && !state.fullscreen && !document.hidden && !prefersReducedMotion;
+    if (shouldRun && !rafId) {
+      lastDrawTs = 0;
+      rafId = requestAnimationFrame(tick);
+    } else if (!shouldRun && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
     }
   }
 
-  drawWaveformFrame();
+  resize();
+  window.addEventListener("resize", () => {
+    resize();
+    drawOnce();
+    if (backdropEngine && !state.fullscreen) backdropEngine.resize();
+    if (visualEngine && state.fullscreen) visualEngine.resize();
+  });
+
+  drawOnce();
+  return { drawOnce, syncLoop };
 }
 
 function init() {
@@ -1426,10 +1484,14 @@ function init() {
   backdropEngine = createBackdropEngine(hazeCanvas, driftCanvas, getAudioMetrics);
   backdropEngine.start();
   updateAtmosphereLabel();
-  visualEngine = createVisualEngine(fsCanvas, coverImage, getAudioMetrics);
+  visualEngine = createVisualEngine(fsCanvas, coverImage, getAudioMetrics, () => {
+    if (!audio.paused && !state.isSeeking) {
+      syncLyricsToTime(audio.currentTime);
+    }
+  });
+  waveformController = createWaveformController();
   bindEvents();
   selectTrack(state.trackIndex, { autoplay: false });
-  startWaveformCanvasLoop();
 }
 
 init();
